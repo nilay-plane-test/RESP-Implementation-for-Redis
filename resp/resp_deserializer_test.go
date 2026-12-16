@@ -106,11 +106,15 @@ func Test_deserializeBulkString(t *testing.T) {
 	type args struct {
 		s string
 	}
+	stringPtr := func(s string) *string {
+		return &s
+	}
 	tests := []struct {
-		name    string
-		args    args
-		want    string
-		wantErr bool
+		name       string
+		args       args
+		want       *string
+		wantErr    bool
+		wantErrMsg string
 	}{
 		{
 			name: "It should raise error for incorrect bulk string input",
@@ -124,8 +128,17 @@ func Test_deserializeBulkString(t *testing.T) {
 			args: args{
 				s: "$5\r\nhello\r\n",
 			},
-			want:    "hello",
+			want:    stringPtr("hello"),
 			wantErr: false,
+		},
+		{
+			name: "it should return nil and key does not exist error for null bulk string",
+			args: args{
+				s: "$-1\r\n",
+			},
+			want:       nil,
+			wantErr:    true,
+			wantErrMsg: "key does not exist",
 		},
 		{
 			name: "it should raise error if the bulk string is too short",
@@ -156,12 +169,20 @@ func Test_deserializeBulkString(t *testing.T) {
 				t.Errorf("deserialize_bulk_string() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
-			if !tt.wantErr && got == nil {
-				t.Errorf("deserialize_bulk_string() returned nil, want %v", tt.want)
+			if tt.wantErrMsg != "" && err.Error() != tt.wantErrMsg {
+				t.Errorf("deserialize_bulk_string() error = %v, want %v", err, tt.wantErrMsg)
 				return
 			}
-			if !tt.wantErr && *got != tt.want {
-				t.Errorf("deserialize_bulk_string() = %v, want %v", *got, tt.want)
+			if got == nil && tt.want != nil {
+				t.Errorf("deserialize_bulk_string() returned nil, want %v", *tt.want)
+				return
+			}
+			if got != nil && tt.want == nil {
+				t.Errorf("deserialize_bulk_string() = %v, want nil", *got)
+				return
+			}
+			if got != nil && tt.want != nil && *got != *tt.want {
+				t.Errorf("deserialize_bulk_string() = %v, want %v", *got, *tt.want)
 			}
 		})
 	}
