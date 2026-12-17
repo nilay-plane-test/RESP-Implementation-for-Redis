@@ -58,6 +58,9 @@ func HandleRequest(input string) string {
 	case "DEL":
 		return handleDel(args)
 
+	case "STRLEN":
+		return handleStrlen(args)
+
 	case "EXISTS":
 		return handleExists(args)
 
@@ -302,4 +305,16 @@ func handleKeys(args []interface{}) string {
 		result[i] = k
 	}
 	return resp.Serialize(result)
+}
+
+func handleStrlen(args []interface{}) string {
+	if len(args) != 1 {
+		return resp.Serialize(errors.New("STRLEN requires exactly one key"))
+	}
+	key, ok := args[0].(*string)
+	if !ok {
+		return resp.Serialize(errors.New("STRLEN key must be a string"))
+	}
+	value, _ := DefaultStore.Get(*key)
+	return resp.Serialize(len(value))
 }
